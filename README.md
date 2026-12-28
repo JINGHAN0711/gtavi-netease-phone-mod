@@ -19,10 +19,10 @@
 
 ## 📦 前置依赖（必须先安装）
 
-本 Mod 本身不包含以下两个基础组件，请确保你的启动器 `mods\` 目录中已安装：
+本 Mod 本身不包含以下两个基础组件，请先前往原项目发布页下载并安装到你的启动器 `mods\` 目录中：
 
-1. **ViceHook 0.36.0 或更高版本**（需包含 `ViceHook.dll`、`ViceLua.asi`、`ViceMenu.asi`、`ViceModSdk.asi`）
-2. **NetEaseRadio.asi**（负责网易云账号登录与本地 `http://127.0.0.1:16380` 音频播放服务）
+1. **[ViceHook 0.36.0+](https://github.com/0x000NULL/vicehook/releases)**（by [@0x000NULL](https://github.com/0x000NULL)，需包含 `ViceHook.dll`、`ViceLua.asi`、`ViceMenu.asi`、`ViceModSdk.asi`）
+2. **[gtavi-netease-radio (`NetEaseRadio.asi`)](https://github.com/VideoStarVox/gtavi-netease-radio/releases)**（by [@VideoStarVox](https://github.com/VideoStarVox)，负责网易云账号登录与本地 `http://127.0.0.1:16380` 音频播放服务）
 
 ---
 
@@ -58,13 +58,13 @@
 
 ## 🙏 致谢（Credits & Acknowledgements）
 
-本 Mod 的实现离不开以下开源项目与社区开发者的基础工作，特此致谢：
+本 Mod 的实现离不开以下开源项目与社区开发者的基础工作，特此致谢并附上原项目发布页链接：
 
-1. **ViceHook 团队**（`ViceHook.dll` / `ViceLua.asi` / `ViceMenu.asi` / `ViceModSdk.asi`）
+1. **[ViceHook](https://github.com/0x000NULL/vicehook)**（[Releases 发布页](https://github.com/0x000NULL/vicehook/releases) · by [@0x000NULL](https://github.com/0x000NULL)）
    - 提供了 GTA VI 的 Lua 脚本引擎、原生手机 App 注册（`vh.phone_app_add`）、图层绘制（`vh.draw`）、手柄输入接管（`vh.pad` / `vh.block_pad`）以及热重载框架。
-2. **NetEaseRadio 作者**（`NetEaseRadio.asi`）
+2. **[gtavi-netease-radio (`NetEaseRadio.asi`)](https://github.com/VideoStarVox/gtavi-netease-radio)**（[Releases 发布页](https://github.com/VideoStarVox/gtavi-netease-radio/releases) · by [@VideoStarVox](https://github.com/VideoStarVox)）
    - 提供了 GTA VI 游戏内网易云音乐账号登录、音频解码播放引擎以及本地 HTTP 控制接口（`http://127.0.0.1:16380`），本 Mod 的所有播放控制、歌单切换与封面获取均基于其本地 API 扩展。
-3. **Vodka Continued 团队**（`ClemEsBot1/vodka-continued`）
+3. **[Vodka Continued](https://codefloe.com/ClemEsBot1/vodka-continued)**（[Releases 发布页](https://codefloe.com/ClemEsBot1/vodka-continued/releases) · by `ClemEsBot1`）
    - 提供了稳定高效的启动器与 Mod 加载环境，本 Mod 的全部开发与实机测试均在该环境下完成。
 4. **网易云音乐官方歌词接口**（`music.163.com/api/song/lyric`）
    - 提供了官方原版 LRC 歌词与官方中文翻译歌词数据。

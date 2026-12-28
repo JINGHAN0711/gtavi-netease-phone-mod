@@ -1,5 +1,8 @@
 # GTA VI 网易云音乐原生手机 App + 车机蓝牙联动 + 双语歌词字幕 Mod
 
+> **GitHub 项目地址**：https://github.com/JINGHAN0711/gtavi-netease-phone-mod  
+> **最新版本下载（Releases）**：https://github.com/JINGHAN0711/gtavi-netease-phone-mod/releases
+
 一个基于 **ViceHook 0.36.0+** 与 **NetEaseRadio** 打造的 GTA VI 游戏内网易云音乐扩展 Mod。将网易云音乐完整融入游戏原生手机桌面，支持手柄/键盘直接操控、高清专辑封面、上车自动连车机蓝牙、游戏内官方双语歌词字幕，以及随游戏自动启动与退出。
 
 ---

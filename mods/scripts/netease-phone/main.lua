@@ -274,6 +274,12 @@ vh.hotkey("NUMPAD6", function() send_cmd("next") end)
 vh.hotkey("NUMPAD4", function() send_cmd("prev") end)
 vh.hotkey("NUMPAD9", function() send_cmd("playlist") end)
 
+-- 无小键盘全局快捷键（PageUp/PageDown 切歌，End 播放/暂停，Home 切换歌单）
+pcall(vh.hotkey, "PAGEUP",   function() send_cmd("prev") end)
+pcall(vh.hotkey, "PAGEDOWN", function() send_cmd("next") end)
+pcall(vh.hotkey, "END",      function() send_cmd("playpause") end)
+pcall(vh.hotkey, "HOME",     function() send_cmd("playlist") end)
+
 local page = vh.page("网易云音乐")
 for _, item in ipairs(ITEMS) do
   page:action(item.label, function()

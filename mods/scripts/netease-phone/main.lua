@@ -110,10 +110,17 @@ local function poll_state()
   return changed
 end
 
+-- 只注册网易云自身的第4行第2列槽位（千万不要替其他脚本调用 phone_app_add，否则其他脚本卸载/重载时槽位无法释放并错位！）
+local BILI_APP = vh.joaat("bilibili_tv_app")
+local DDZ_APP  = vh.joaat("doudizhu_card_22")
+
+pcall(vh.phone_app_remove, vh.joaat("doudizhu_game_app"))
 if not vh.phone_app_add(APP, ICON) then
   vh.log("NetEase Phone: 无法添加手机图标")
   return
 end
+-- 若网易云在运行途中单独热重载，主动通知 B 站与扑克按 [网易云 -> B站 -> 扑克] 重新排队，绝不打乱桌面第2/3/4列顺序！
+pcall(vh.emit, "phone_slots_reorder", { from = "netease" })
 vh.phone.selected_app()
 
 local function record(layer_id, draw)
@@ -123,27 +130,34 @@ local function record(layer_id, draw)
   return id
 end
 
+-- 统一管理桌面三图标常驻图层 + 三个自定义 App 的选中名称胶囊（彻底杜绝多脚本抢占 vh.phone.show/hide 导致标签残留！）
 local logo_tex = vh.texture("netease_icon_v4.png")
 if not logo_tex then vh.log("NetEase Phone: netease_icon_v4.png 未找到") end
+local bili_tex = vh.texture("bili_icon_v2.png")
+local ddz_tex  = vh.texture("poker_icon_v1.png") or vh.texture("ddz_icon_v1.png")
 
--- 手机桌面第4行第2列图标位置
-local TILE_X, TILE_Y, TILE_W, TILE_H = 0.311, 0.683, 0.166, 0.089
+local X_NCM, X_BILI, X_DDZ = 0.311, 0.517, 0.723
+local TILE_Y, TILE_W, TILE_H = 0.683, 0.166, 0.089
 
-local home_icon_layer = record(nil, function()
-  if logo_tex then
-    vh.draw.image(logo_tex, TILE_X, TILE_Y, TILE_W, TILE_H)
-  end
-end)
+local function draw_all_home_icons()
+  if logo_tex then vh.draw.image(logo_tex, X_NCM,  TILE_Y, TILE_W, TILE_H) end
+  if bili_tex then vh.draw.image(bili_tex, X_BILI, TILE_Y, TILE_W, TILE_H) end
+  if ddz_tex  then vh.draw.image(ddz_tex,  X_DDZ,  TILE_Y, TILE_W, TILE_H) end
+end
 
-local name_layer = record(nil, function()
-  if logo_tex then
-    vh.draw.image(logo_tex, TILE_X, TILE_Y, TILE_W, TILE_H)
-  end
-  local w = 0.36
-  vh.draw.gradient(0.5 - w / 2, 0.804, w, 0.056, 0x20232BD8, 0x20232BD8, false, 0.028)
-  vh.draw.gradient(0.5 - w / 2, 0.804, w, 0.056, 0xFFFFFF30, 0xFFFFFF30, false, 0.028, 0.002)
-  vh.draw.text(TITLE, 0.5, 0.818, 0.026, 0xF0F2F6FF, 1)
-end)
+local function make_title_layer(title_text, pill_w)
+  return record(nil, function()
+    draw_all_home_icons()
+    vh.draw.gradient(0.5 - pill_w / 2, 0.804, pill_w, 0.056, 0x20232BD8, 0x20232BD8, false, 0.028)
+    vh.draw.gradient(0.5 - pill_w / 2, 0.804, pill_w, 0.056, 0xFFFFFF30, 0xFFFFFF30, false, 0.028, 0.002)
+    vh.draw.text(title_text, 0.5, 0.818, 0.026, 0xF0F2F6FF, 1)
+  end)
+end
+
+local home_icon_layer  = record(nil, draw_all_home_icons)
+local name_layer       = make_title_layer("网易云音乐", 0.36)
+local bili_name_layer  = make_title_layer("哔哩哔哩",   0.34)
+local poker_name_layer = make_title_layer("扑克",       0.26)
 
 local screen_layer = nil
 local function redraw_screen()
@@ -245,18 +259,67 @@ redraw_screen()
 local chosen = false
 local chosen_at = 0
 local other_app_open = false
+local mod_app_open = false
+local stock_nav_depth = 0
+local last_opened_other = nil
+local entered_other_at = 0
+local entered_other_gen = -1
+local entered_other_kind = nil
 local up = nil
 
+local function get_home_status()
+  if vh.phone and vh.phone.home_status then
+    local ok, hs = pcall(vh.phone.home_status)
+    if ok and type(hs) == "table" then return hs end
+  end
+  return nil
+end
+
+local function clear_other_app_state()
+  other_app_open = false
+  mod_app_open = false
+  stock_nav_depth = 0
+  last_opened_other = nil
+  entered_other_gen = -1
+  entered_other_kind = nil
+end
+
+-- 监听兄弟模组关闭返回桌面广播，立即恢复桌面三图标显示
+vh.on("custom_phone_app_closed", function()
+  if not chosen then
+    clear_other_app_state()
+    up = nil
+  end
+end)
+
+-- 监听电话拨号卡片关闭等手机页面事件
+vh.on("phone_card", function(_, e)
+  if other_app_open and not mod_app_open and type(e) == "table" and tonumber(e.id) == 0 then
+    clear_other_app_state()
+  end
+end)
+
 vh.on("phone_select", function(_, e)
-  if e.item == 0xE15DE0A1 then
-    if e.focused == APP then
-      chosen = true
-      other_app_open = false
-      chosen_at = vh.ticks()
-      redraw_screen()
-    else
-      other_app_open = true
-      chosen = false
+  if e.item == 0xE15DE0A1 and e.focused == APP then
+    chosen = true
+    clear_other_app_state()
+    chosen_at = vh.ticks()
+    redraw_screen()
+  elseif e.home then
+    local is_mod = (e.item == 0xE15DE0A1 and (e.focused == BILI_APP or e.focused == DDZ_APP))
+    local hs = get_home_status()
+    entered_other_at = vh.ticks()
+    entered_other_gen = (hs and hs.generation) or -1
+    entered_other_kind = (hs and hs.focused_kind) or nil
+    last_opened_other = e.focused
+    other_app_open = true
+    mod_app_open = is_mod
+    stock_nav_depth = is_mod and 0 or 1
+    chosen = false
+  elseif other_app_open and not mod_app_open and not chosen then
+    -- 在原版多层级 App（如联系人 -> 某联系人详情、短信 -> 某对话、设置 -> 子项）内按确认进入下一层时，同步递增页面深度
+    if vh.ticks() - entered_other_at > 150 then
+      stock_nav_depth = math.min(stock_nav_depth + 1, 6)
     end
   end
 end)
@@ -289,17 +352,42 @@ for _, item in ipairs(ITEMS) do
 end
 
 local prev_pad = { up = false, down = false, left = false, right = false, a = false, b = false }
+local prev_watch_b = false
+local prev_watch_mright = false
+
+local function is_game_cancel_just_pressed()
+  if not vh.native then return false end
+  for _, cid in ipairs({ 177, 194, 202 }) do
+    local ok, res = pcall(vh.native, "PAD::IS_CONTROL_JUST_PRESSED", 2, cid)
+    if ok and (res == true or res == 1) then return true end
+    local ok2, res2 = pcall(vh.native, "PAD::IS_CONTROL_JUST_PRESSED", 0, cid)
+    if ok2 and (res2 == true or res2 == 1) then return true end
+  end
+  return false
+end
 
 local last_poll = 0
 vh.on_frame(function()
   local now = vh.ticks()
   local phone_open = vh.phone.is_open()
+  local raw_pad = phone_open and (vh.pad and vh.pad() or nil) or nil
+  local raw_b = (raw_pad and raw_pad.b) or false
+  local raw_m = phone_open and (vh.mouse and vh.mouse() or nil) or nil
+  local raw_mright = (raw_m and raw_m.right) or false
+  local back_edge = (raw_b and not prev_watch_b)
+    or (raw_mright and not prev_watch_mright)
+    or vh.key_pressed("BACK")
+    or vh.key_pressed("ESCAPE")
+    or vh.key_pressed("RBUTTON")
+    or (other_app_open and not mod_app_open and phone_open and is_game_cancel_just_pressed())
+  prev_watch_b = raw_b
+  prev_watch_mright = raw_mright
 
   if chosen and phone_open then
     if vh.block_pad then
       pcall(vh.block_pad, "up", "down", "left", "right", "a", "b")
     end
-    local pad = vh.pad and vh.pad() or nil
+    local pad = raw_pad
     local p_up    = (pad and pad.up)    or false
     local p_down  = (pad and pad.down)  or false
     local p_left  = (pad and pad.left)  or false
@@ -394,21 +482,69 @@ vh.on_frame(function()
     end
   end
 
-  local sel_app = phone_open and vh.phone.selected_app() or nil
-  local on_home = (sel_app ~= nil and sel_app ~= 0 and not other_app_open)
-  local on_tile = (sel_app == APP and not other_app_open)
+  if not phone_open then
+    chosen = false
+    clear_other_app_state()
+    prev_watch_b = false
+    prev_watch_mright = false
+  end
+
+  local hs = phone_open and get_home_status() or nil
+  local sel_app = (hs and hs.focused_app) or (phone_open and vh.phone.selected_app() or nil)
+  local cur_gen = hs and hs.generation or nil
+  local cur_kind = hs and hs.focused_kind or nil
+
+  -- 当玩家从任意原版 App / 提醒事项按返回键退回手机桌面时，无需移动光标即可第一帧恢复三图标
+  if other_app_open and not mod_app_open and phone_open then
+    local elapsed = now - entered_other_at
+    if elapsed < 150 then
+      if cur_gen and cur_gen >= 0 then
+        entered_other_gen = cur_gen
+      end
+    else
+      if back_edge then
+        stock_nav_depth = stock_nav_depth - 1
+      end
+      local gen_restored = (cur_gen ~= nil and cur_gen >= 0 and entered_other_gen >= 0 and cur_gen ~= entered_other_gen)
+      local focus_moved = (sel_app ~= nil and sel_app ~= 0 and sel_app ~= last_opened_other)
+      local kind_changed = (cur_kind ~= nil and entered_other_kind ~= nil and cur_kind ~= entered_other_kind)
+      if stock_nav_depth <= 0 or gen_restored or focus_moved or kind_changed then
+        clear_other_app_state()
+      end
+    end
+  elseif other_app_open and sel_app ~= nil and sel_app ~= 0 and sel_app ~= last_opened_other then
+    clear_other_app_state()
+  end
+
   local want = nil
   if phone_open then
     if chosen then
       want = screen_layer
-    elseif on_tile then
-      want = name_layer
-    elseif on_home then
-      want = home_icon_layer
+    elseif not other_app_open then
+      if cur_kind == "none" then
+        want = home_icon_layer
+      elseif sel_app ~= nil and sel_app ~= 0 then
+        if sel_app == APP then
+          want = name_layer
+        elseif sel_app == BILI_APP then
+          want = bili_name_layer
+        elseif sel_app == DDZ_APP then
+          want = poker_name_layer
+        else
+          want = home_icon_layer
+        end
+      elseif hs and hs.open then
+        want = home_icon_layer
+      end
     end
   end
+
   if want == up then return end
-  if want then vh.phone.show(want) else vh.phone.hide() end
+  if want then
+    vh.phone.show(want)
+  elseif not mod_app_open then
+    vh.phone.hide()
+  end
   up = want
 end)
 

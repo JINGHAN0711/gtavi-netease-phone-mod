@@ -6,6 +6,10 @@ $script:bridgeMutex = New-Object System.Threading.Mutex($true, 'Local\GTAVI_NetE
 if (-not $createdNew) { exit 0 }
 
 $modDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$biliBridge = Join-Path (Split-Path -Parent $modDir) 'z-bilibili-phone\bili_bridge.ps1'
+if (Test-Path $biliBridge) {
+    Start-Process powershell.exe -ArgumentList '-STA','-WindowStyle','Hidden','-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$biliBridge`"" -WindowStyle Hidden
+}
 $cmdFile = Join-Path $modDir 'cmd.txt'
 $stateFile = Join-Path $modDir 'state.txt'
 $apiBase = 'http://127.0.0.1:16380'

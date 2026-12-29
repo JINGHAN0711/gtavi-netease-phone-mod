@@ -1,7 +1,7 @@
 # GTA VI 原生手机三合一扩展包（网易云音乐 + 哔哩哔哩 + 罪城扑克俱乐部）
 
-> **GitHub 项目地址**：https://github.com/JINGHAN0711/gtavi-netease-phone-mod  
-> **最新版本下载（Releases）**：https://github.com/JINGHAN0711/gtavi-netease-phone-mod/releases
+> **GitHub 项目地址**：https://github.com/JINGHAN0711/gtavi-phone-apps  
+> **最新版本下载（Releases）**：https://github.com/JINGHAN0711/gtavi-phone-apps/releases
 
 一个基于 **ViceHook 0.36.0+** 打造的 GTA VI 原生手机多 App 扩展合集。在游戏手机桌面无缝融合 **网易云音乐**、**哔哩哔哩（测试版）** 与 **罪城扑克俱乐部（经典三人斗地主 + 无限注德州扑克 · 测试版）** 三款原生应用，全部支持全手柄 / 键盘原生操控与随游戏自动启停。
 
